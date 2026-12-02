@@ -4,7 +4,7 @@
     $type = $field->getType();
     // Passwords are never sent back to the browser, not even from old input.
     $current = $type === 'password' ? null : old($name, $value);
-    $error = $errors->first($name) ?: ($type === 'tags' ? $errors->first("{$name}.*") : null);
+    $error = $errors->first($name) ?: (in_array($type, ['tags', 'keyed'], true) ? $errors->first("{$name}.*") : null);
     $help = $locked
         ? __('settings-ui::ui.locked_help')
         : ($field->getHelp() ?? ($type === 'password' ? __('settings-ui::ui.password_help') : null));
@@ -31,7 +31,7 @@
             @endif
         </label>
     @else
-        <label class="su-label" for="{{ $id }}">
+        <label class="su-label" id="{{ $id }}-label" @unless($type === 'keyed') for="{{ $id }}" @endunless>
             {{ $field->getLabel() }}
             @if($field->isRequired() && $type !== 'password')
                 <span class="su-required" aria-hidden="true">*</span>
@@ -78,6 +78,21 @@
                 <template data-tag-template>
                     @include('settings-ui::fields.tag', ['item' => null, 'disabled' => false])
                 </template>
+            </div>
+        @elseif($type === 'keyed')
+            <div class="su-keyed" role="group" aria-labelledby="{{ $id }}-label">
+                @foreach($field->getOptions() as $key => $keyLabel)
+                    <label class="su-keyed__label" for="{{ $id }}-{{ $key }}">{{ $keyLabel }}</label>
+                    <input type="{{ $field->getInputType() }}"
+                           id="{{ $id }}-{{ $key }}"
+                           name="{{ $name }}[{{ $key }}]"
+                           class="su-input"
+                           value="{{ ((array) $current)[$key] ?? '' }}"
+                           @if($field->getPlaceholder()) placeholder="{{ $field->getPlaceholder() }}" @endif
+                           @if($errors->has("{$name}.{$key}")) aria-invalid="true" @endif
+                           @disabled($field->isDisabled())
+                           @if($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                @endforeach
             </div>
         @elseif($type === 'textarea' || $type === 'json')
             <textarea id="{{ $id }}"

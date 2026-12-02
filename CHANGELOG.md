@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- `Field::keyed()`: edits an `array` property as one value per fixed key, such as a sender address for each area of an app. The keys and their labels come from `options()` (an array or an enum), and `itemType('email')` or `itemType('url')` validates each value. Each key gets its own labelled input; blank values are dropped on save, and unknown keys are rejected.
+
 ## [1.5.1] - 2026-11-20
 
 ### Fixed

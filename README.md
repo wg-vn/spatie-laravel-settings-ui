@@ -112,14 +112,15 @@ class ManageGeneral extends SettingsPage
             Field::password('api_key'),
             Field::json('social_links'),
             Field::tags('alert_emails')->itemType('email'),
+            Field::keyed('sender_addresses')->options(Area::class)->itemType('email'),
         ];
     }
 }
 ```
 
-The name of each field must match a property of the settings class. Available fields are `text`, `email`, `password`, `secret`, `secretJson`, `url`, `tel`, `number`, `textarea`, `toggle`, `select`, `date`, `datetime`, `color`, `json` and `tags`. Each field takes `label()`, `help()`, `placeholder()`, `required()`, `disabled()` and `rules()`. `number` also takes `integer()`, `min()`, `max()` and `step()`. Enum options use a `getLabel()` method when the enum has one. Email fields require a dotted domain, so `user@localhost` is rejected.
+The name of each field must match a property of the settings class. Available fields are `text`, `email`, `password`, `secret`, `secretJson`, `url`, `tel`, `number`, `textarea`, `toggle`, `select`, `date`, `datetime`, `color`, `json`, `tags` and `keyed`. Each field takes `label()`, `help()`, `placeholder()`, `required()`, `disabled()` and `rules()`. `number` also takes `integer()`, `min()`, `max()` and `step()`. Enum options use a `getLabel()` method when the enum has one. Email fields require a dotted domain, so `user@localhost` is rejected.
 
-Fields render in a two-column grid, filled row by row. `textarea`, `json`, `secretJson` and `tags` span both columns. To show related fields under a heading, wrap them in a section. Each section starts a new grid, and fields outside any section keep the plain layout:
+Fields render in a two-column grid, filled row by row. `textarea`, `json`, `secretJson`, `tags` and `keyed` span both columns. To show related fields under a heading, wrap them in a section. Each section starts a new grid, and fields outside any section keep the plain layout:
 
 ```php
 use WgVn\SettingsUi\Section;
@@ -134,6 +135,8 @@ return [
 ```
 
 `tags` edits an `array` property as a list of removable chips. Enter, a comma or leaving the input adds what was typed, and a pasted list becomes one chip per item. Duplicates and blanks are dropped on save. `itemType('email')` or `itemType('url')` validates each item, marking invalid ones as they are added and rejecting them on save. `required()` means at least one item.
+
+`keyed` edits an `array` property as one value per fixed key: `options()` lists the keys and their labels (an array or an enum, as for `select`), and each key gets its own input. Blank values are dropped on save, so the stored array holds only the keys that have a value, and a key not in `options()` is rejected. It is optional even for a non-nullable property; `required()` asks for at least one value. `itemType('email')` or `itemType('url')` validates each value.
 
 ### Authorization
 

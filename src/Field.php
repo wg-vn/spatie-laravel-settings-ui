@@ -154,6 +154,16 @@ class Field
         return static::make('tags', $name);
     }
 
+    /**
+     * Edits an array property as one value per fixed key, such as a sender address for each
+     * area of an app. The keys come from options(), and itemType() sets what each value holds.
+     * Blank keys are expected, so it is optional until required() asks for at least one value.
+     */
+    public static function keyed(string $name): static
+    {
+        return static::make('keyed', $name)->required(false);
+    }
+
     public function label(string $label): static
     {
         $this->label = $label;
@@ -239,8 +249,8 @@ class Field
     }
 
     /**
-     * What each tag holds: 'text', 'email' or 'url'. Email and URL tags are
-     * checked in the browser as they are added, and validated on save.
+     * What each tag or keyed value holds: 'text', 'email' or 'url'. Email and URL
+     * values are checked in the browser, and validated on save.
      */
     public function itemType(string $type): static
     {
@@ -294,7 +304,7 @@ class Field
 
     public function isFullWidth(): bool
     {
-        return in_array($this->type, ['textarea', 'json', 'secret-json', 'tags'], true);
+        return in_array($this->type, ['textarea', 'json', 'secret-json', 'tags', 'keyed'], true);
     }
 
     /**
@@ -321,7 +331,7 @@ class Field
         return match ($this->type) {
             'datetime' => 'datetime-local',
             'secret' => 'password',
-            'tags' => $this->itemType,
+            'tags', 'keyed' => $this->itemType,
             default => $this->type,
         };
     }
@@ -347,6 +357,12 @@ class Field
             return array_values((array) ($value ?? []));
         }
 
+        if ($this->type === 'keyed') {
+            $keys = array_keys($this->getOptions());
+
+            return array_combine($keys, array_map(fn (string|int $key) => $value[$key] ?? null, $keys));
+        }
+
         if ($this->type === 'secret-json' && is_array($value)) {
             return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
@@ -370,6 +386,7 @@ class Field
         return match (true) {
             $this->type === 'toggle' => (bool) $input,
             $this->type === 'tags' => array_values(array_unique(array_filter((array) $input, 'filled'))),
+            $this->type === 'keyed' => array_filter((array) $input, 'filled'),
             $input === null || $input === '' => null,
             $this->type === 'json' => json_decode($input, true),
             default => $input,
@@ -396,6 +413,7 @@ class Field
             'color' => ['string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'json', 'secret-json' => ['json'],
             'tags' => ['array'],
+            'keyed' => ['array:' . implode(',', array_keys($this->getOptions()))],
             'select' => [Rule::in(array_map('strval', array_keys($this->getOptions())))],
             default => ['string'],
         };
@@ -412,13 +430,13 @@ class Field
     }
 
     /**
-     * Rules for each item of a tags field, validated as `name.*`.
+     * Rules for each item of a tags or keyed field, validated as `name.*`.
      *
      * @return array<int, mixed>
      */
     public function getItemRules(): array
     {
-        if ($this->type !== 'tags') {
+        if (! in_array($this->type, ['tags', 'keyed'], true)) {
             return [];
         }
 
